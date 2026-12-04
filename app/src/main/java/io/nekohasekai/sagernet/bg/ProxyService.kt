@@ -39,8 +39,9 @@ class ProxyService : Service(), BaseService.Interface {
         startedInRootMode = rootMode
         if (rootMode) {
             val ok = RootRouteController.prepareRootEnvironment(
-                DataStore.ipv6Mode != IPv6Mode.DISABLE,
-                DataStore.effectiveTunMtu
+                ipv6Enabled = DataStore.ipv6Mode != IPv6Mode.DISABLE,
+                mtu = DataStore.effectiveTunMtu,
+                hotspotMode = DataStore.rootHotspotMode
             )
             if (!ok) {
                 startedInRootMode = false

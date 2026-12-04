@@ -95,6 +95,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         val bypassLan = findPreference<SwitchPreference>(Key.BYPASS_LAN)!!
         val bypassLanInCore = findPreference<SwitchPreference>(Key.BYPASS_LAN_IN_CORE)!!
         val rootTrafficTakeover = findPreference<SwitchPreference>(Key.ROOT_TRAFFIC_TAKEOVER)
+        val rootHotspotMode = findPreference<SimpleMenuPreference>(Key.ROOT_HOTSPOT_MODE)
 
         val remoteDns = findPreference<EditTextPreference>(Key.REMOTE_DNS)!!
         val directDns = findPreference<EditTextPreference>(Key.DIRECT_DNS)!!
@@ -163,6 +164,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
 
         fun updateModeDependentPreferences(mode: String) {
             rootTrafficTakeover?.isEnabled = mode == Key.MODE_VPN || mode == Key.MODE_ROOT
+            rootHotspotMode?.isEnabled = mode == Key.MODE_ROOT
             appendHttpProxy.isEnabled = mode == Key.MODE_VPN
             // ConfigBuilder locks TUN stack to gVisor to avoid VpnService self-looping; reflect this in UI.
             tunImplementation.value = io.nekohasekai.sagernet.TunImplementation.GVISOR.toString()
@@ -189,6 +191,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         bypassLan.onPreferenceChangeListener = reloadListener
         bypassLanInCore.onPreferenceChangeListener = reloadListener
         rootTrafficTakeover?.onPreferenceChangeListener = reloadListener
+        rootHotspotMode?.onPreferenceChangeListener = reloadListener
         mtu.onPreferenceChangeListener = reloadListener
 
         enableFakeDns.onPreferenceChangeListener = reloadListener

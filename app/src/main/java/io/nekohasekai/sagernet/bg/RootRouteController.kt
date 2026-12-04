@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.bg
 
 import io.nekohasekai.sagernet.IPv6Mode
+import io.nekohasekai.sagernet.RootHotspotMode
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +27,18 @@ object RootRouteController {
     // and netd explicitlySelected/protectedFromVpn sockets are never hijacked.
     internal const val RULE_PREF = 12500
     internal const val LEGACY_RULE_PREF = 9990
+    // Prioritize Android netd local_network table before sing-tun rules (pref 9000..9015)
+    // so local/hotspot subnet return packets and DHCP/DNS replies never get swallowed by tun0.
+    internal const val HOTSPOT_LOCAL_RULE_PREF = 8990
+    internal const val HOTSPOT_FWD_CHAIN = "tsukimi-hotspot-fwd"
     const val ROOT_PID_FILE_NAME = "root_singbox.pid"
+
+    internal val HOTSPOT_EXCLUDE_INTERFACES = listOf(
+        "ap0", "ap1", "wlan1", "wlan2", "swlan0", "softap0", "rndis0", "ncm0", "bt-pan"
+    )
+    internal val HOTSPOT_IPTABLES_INTERFACES = listOf(
+        "ap+", "wlan1", "wlan2", "swlan+", "softap+", "rndis+", "ncm+", "bt-pan"
+    )
 
     private const val SU_PATH_EXPORT =
         "export PATH=\"/system/bin:/system/xbin:/product/bin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:\$PATH\""
@@ -200,6 +212,8 @@ object RootRouteController {
             append("ip6tables -t nat -F sing-box-output 2>/dev/null || true\n")
             append("ip6tables -t nat -X sing-box-output 2>/dev/null || true\n")
 
+            append(buildHotspotCleanupCommands())
+
             append("ip link set dev tun0 down 2>/dev/null || true\n")
             append("ip link delete dev tun0 2>/dev/null || true\n")
         }
@@ -273,7 +287,52 @@ object RootRouteController {
         append("echo \"OK:dev=\$TUN_DEV table=\$TUN_TABLE ipv6=$ipv6Mode\"\n")
     }
 
-    suspend fun prepareRootEnvironment(ipv6Enabled: Boolean, mtu: Int = 1400): Boolean =
+    internal fun buildHotspotCleanupCommands(): String = buildString {
+        append("while ip -4 rule del pref $HOTSPOT_LOCAL_RULE_PREF 2>/dev/null; do :; done\n")
+        append("while ip -6 rule del pref $HOTSPOT_LOCAL_RULE_PREF 2>/dev/null; do :; done\n")
+        append("while iptables -t filter -D FORWARD -j $HOTSPOT_FWD_CHAIN 2>/dev/null; do :; done\n")
+        append("iptables -t filter -F $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+        append("iptables -t filter -X $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+        append("while ip6tables -t filter -D FORWARD -j $HOTSPOT_FWD_CHAIN 2>/dev/null; do :; done\n")
+        append("ip6tables -t filter -F $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+        append("ip6tables -t filter -X $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+    }
+
+    internal fun buildHotspotSetupCommands(ipv6Enabled: Boolean, hotspotMode: Int): String = buildString {
+        append("while ip -4 rule del pref $HOTSPOT_LOCAL_RULE_PREF 2>/dev/null; do :; done\n")
+        append("while ip -6 rule del pref $HOTSPOT_LOCAL_RULE_PREF 2>/dev/null; do :; done\n")
+        append("ip -4 rule add from all lookup local_network pref $HOTSPOT_LOCAL_RULE_PREF 2>/dev/null || true\n")
+        if (ipv6Enabled) {
+            append("ip -6 rule add from all lookup local_network pref $HOTSPOT_LOCAL_RULE_PREF 2>/dev/null || true\n")
+        }
+        if (hotspotMode == RootHotspotMode.PROXY) {
+            val ifaces = HOTSPOT_IPTABLES_INTERFACES.joinToString(" ")
+            append("iptables -t filter -N $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+            append("iptables -t filter -F $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+            append("for iface in $ifaces; do\n")
+            append("  iptables -t filter -A $HOTSPOT_FWD_CHAIN -i \"\$iface\" -o tun0 -j ACCEPT 2>/dev/null || true\n")
+            append("  iptables -t filter -A $HOTSPOT_FWD_CHAIN -i tun0 -o \"\$iface\" -j ACCEPT 2>/dev/null || true\n")
+            append("done\n")
+            append("while iptables -t filter -D FORWARD -j $HOTSPOT_FWD_CHAIN 2>/dev/null; do :; done\n")
+            append("iptables -t filter -I FORWARD 1 -j $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+            if (ipv6Enabled) {
+                append("ip6tables -t filter -N $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+                append("ip6tables -t filter -F $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+                append("for iface in $ifaces; do\n")
+                append("  ip6tables -t filter -A $HOTSPOT_FWD_CHAIN -i \"\$iface\" -o tun0 -j ACCEPT 2>/dev/null || true\n")
+                append("  ip6tables -t filter -A $HOTSPOT_FWD_CHAIN -i tun0 -o \"\$iface\" -j ACCEPT 2>/dev/null || true\n")
+                append("done\n")
+                append("while ip6tables -t filter -D FORWARD -j $HOTSPOT_FWD_CHAIN 2>/dev/null; do :; done\n")
+                append("ip6tables -t filter -I FORWARD 1 -j $HOTSPOT_FWD_CHAIN 2>/dev/null || true\n")
+            }
+        }
+    }
+
+    suspend fun prepareRootEnvironment(
+        ipv6Enabled: Boolean,
+        mtu: Int = 1400,
+        hotspotMode: Int = RootHotspotMode.DIRECT
+    ): Boolean =
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 rootModeActive.set(true)
@@ -288,12 +347,13 @@ object RootRouteController {
                     if (ipv6Enabled) {
                         append("echo 1 > /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null || true\n")
                     }
+                    append(buildHotspotSetupCommands(ipv6Enabled, hotspotMode))
                     append("ip -4 route flush cache 2>/dev/null || true\n")
                     append("ip -6 route flush cache 2>/dev/null || true\n")
                 }
                 val res = runSuScriptWithResult(script)
                 if (res.success) {
-                    Logs.i("RootRouteController: prepared Root environment (mtu=$mtu)")
+                    Logs.i("RootRouteController: prepared Root environment (mtu=$mtu, hotspotMode=$hotspotMode)")
                 } else {
                     rootModeActive.set(false)
                     Logs.w("RootRouteController: failed to prepare Root environment (exit=${res.exitCode}, out=${res.output})")

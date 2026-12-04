@@ -108,6 +108,14 @@
             app:key="rootTrafficTakeover"
             app:summary="@string/root_traffic_takeover_summary"
             app:title="@string/root_traffic_takeover" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue="0"
+            app:entries="@array/root_hotspot_mode_values"
+            app:entryValues="@array/int_array_2"
+            app:icon="@drawable/ic_hardware_router"
+            app:key="rootHotspotMode"
+            app:title="@string/root_hotspot_mode"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreference
             app:icon="@drawable/ic_baseline_legend_toggle_24"
             app:key="bypassLan"

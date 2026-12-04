@@ -527,6 +527,11 @@
         <item>@string/sniff_override</item>
     </string-array>
 
+    <string-array name="root_hotspot_mode_values">
+        <item>@string/root_hotspot_mode_direct</item>
+        <item>@string/root_hotspot_mode_proxy</item>
+    </string-array>
+
     <string-array name="app_languages">
         <item>@string/language_system</item>
         <item>简体中文</item>

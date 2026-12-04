@@ -33,6 +33,7 @@ object Key {
     const val INDIVIDUAL = "individual"
     const val METERED_NETWORK = "meteredNetwork"
     const val ROOT_TRAFFIC_TAKEOVER = "rootTrafficTakeover"
+    const val ROOT_HOTSPOT_MODE = "rootHotspotMode"
 
     const val TRAFFIC_SNIFFING = "trafficSniffing"
     const val RESOLVE_DESTINATION = "resolveDestination"
@@ -168,6 +169,11 @@ object IPv6Mode {
     const val ENABLE = 1
     const val PREFER = 2
     const val ONLY = 3
+}
+
+object RootHotspotMode {
+    const val DIRECT = 0
+    const val PROXY = 1
 }
 
 object GroupType {
