@@ -44,4 +44,10 @@ open class ToolbarFragment : Fragment {
 
     open fun onKeyDown(ketCode: Int, event: KeyEvent) = false
     open fun onBackPressed(): Boolean = false
+
+    /**
+     * Give the D-pad focus to this fragment's content list (TV only).
+     * Returns true when focus was handed over.
+     */
+    open fun focusContent(): Boolean = false
 }

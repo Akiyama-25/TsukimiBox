@@ -7,8 +7,15 @@
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
     android:clickable="true"
+    android:defaultFocusHighlightEnabled="false"
     android:focusable="true"
-    app:cardElevation="2dp">
+    android:focusableInTouchMode="false"
+    android:foreground="@drawable/tv_focus_foreground"
+    app:cardElevation="2dp"
+    app:cardForegroundColor="@color/tv_focus_fill"
+    app:strokeColor="@color/tv_focus_stroke"
+    app:strokeWidth="2dp"
+    tools:targetApi="o">
 
     <LinearLayout
         android:id="@+id/content_lin"

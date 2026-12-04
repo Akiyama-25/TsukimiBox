@@ -16,13 +16,12 @@ import (
 	"github.com/matsuridayo/libneko/speedtest"
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/boxapi"
-	"github.com/sagernet/sing-box/experimental/libbox/platform"
 	"github.com/sagernet/sing-box/protocol/group"
 
 	box "github.com/sagernet/sing-box"
-	"github.com/sagernet/sing-box/common/conntrack"
 	"github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/constant"
+	"github.com/sagernet/sing-box/include"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing/service"
 	"github.com/sagernet/sing/service/pause"
@@ -60,7 +59,12 @@ func VersionBox() string {
 
 func ResetAllConnections(system bool) {
 	if system {
-		conntrack.Close()
+		if mainInstance != nil && mainInstance.ctx != nil {
+			connectionManager := service.FromContext[adapter.ConnectionManager](mainInstance.ctx)
+			if connectionManager != nil {
+				connectionManager.CloseAll()
+			}
+		}
 		log.Println("Reset system connections done")
 	} else {
 		log.Println("TODO: Reset user connections")
@@ -72,6 +76,7 @@ type BoxInstance struct {
 
 	*box.Box
 	cancel context.CancelFunc
+	ctx    context.Context
 	state  int
 
 	v2api        *boxapi.SbV2rayServer
@@ -88,9 +93,10 @@ func NewSingBoxInstance(config string, localTransport LocalDNSTransport) (b *Box
 	ctx = box.Context(ctx,
 		nekoboxAndroidInboundRegistry(), nekoboxAndroidOutboundRegistry(), nekoboxAndroidEndpointRegistry(),
 		nekoboxAndroidDNSTransportRegistry(localTransport), nekoboxAndroidServiceRegistry(),
+		include.CertificateProviderRegistry(),
 	)
 	ctx = service.ContextWithDefaultRegistry(ctx)
-	service.MustRegister[platform.Interface](ctx, boxPlatformInterfaceInstance)
+	service.MustRegister[adapter.PlatformInterface](ctx, boxPlatformInterfaceInstance)
 
 	// parse options
 	var options option.Options
@@ -113,6 +119,7 @@ func NewSingBoxInstance(config string, localTransport LocalDNSTransport) (b *Box
 	b = &BoxInstance{
 		Box:          instance,
 		cancel:       cancel,
+		ctx:          ctx,
 		pauseManager: service.FromContext[pause.Manager](ctx),
 	}
 

@@ -32,6 +32,7 @@ import (
 	"github.com/sagernet/sing-box/dns/transport/hosts"
 	"github.com/sagernet/sing-box/dns/transport/local"
 	"github.com/sagernet/sing-box/dns/transport/quic"
+	"github.com/sagernet/sing-box/include"
 	"github.com/sagernet/sing-box/nekoutils"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing-box/protocol/anytls"
@@ -167,7 +168,6 @@ func buildOutboundRegistry() *outbound.Registry {
 	hysteria.RegisterOutbound(registry)
 	tuic.RegisterOutbound(registry)
 	hysteria2.RegisterOutbound(registry)
-	wireguard.RegisterOutbound(registry)
 	return registry
 }
 
@@ -263,6 +263,7 @@ func main() {
 		buildEndpointRegistry(),
 		buildDNSTransportRegistry(),
 		buildServiceRegistry(),
+		include.CertificateProviderRegistry(),
 	)
 	ctx = singService.ContextWithDefaultRegistry(ctx)
 	if *appUid >= 0 {

@@ -268,6 +268,14 @@ class ConfigurationFragment @JvmOverloads constructor(
         }
 
         DataStore.profileCacheStore.registerChangeListener(this)
+
+        if (SagerNet.isTv) {
+            groupPager.post {
+                getCurrentGroupFragment()?.view
+                    ?.findViewById<RecyclerView>(R.id.configuration_list)
+                    ?.requestFocus()
+            }
+        }
     }
 
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
@@ -305,6 +313,12 @@ class ConfigurationFragment @JvmOverloads constructor(
             if (!hasFocus()) requestFocus()
         }
         return super.onKeyDown(ketCode, event)
+    }
+
+    override fun focusContent(): Boolean {
+        val fragment = getCurrentGroupFragment() ?: return false
+        val listView = fragment.view?.findViewById<RecyclerView>(R.id.configuration_list) ?: return false
+        return listView.requestFocus()
     }
 
     private val importFile =

@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.Formatter
+import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -106,6 +107,29 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
             }
         }).attachToRecyclerView(groupListView)
 
+        if (SagerNet.isTv) {
+            groupListView.post { groupListView.requestFocus() }
+        }
+
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (SagerNet.isTv && ::groupListView.isInitialized) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT -> Unit
+
+                else -> if (!groupListView.hasFocus()) groupListView.requestFocus()
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun focusContent(): Boolean {
+        if (!::groupListView.isInitialized) return false
+        return groupListView.requestFocus()
     }
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
