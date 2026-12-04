@@ -201,11 +201,12 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
 
             val ipv6Enabled = DataStore.ipv6Mode != IPv6Mode.DISABLE
             val tunMtu = DataStore.effectiveTunMtu
+            val hotspotMode = DataStore.rootHotspotMode
             Logs.i("Starting root sing-box AutoRedirect core via $suBin (mixedPort=$activeMixedPort, statsPort=$statsPort)")
             processes.start(
                 cmd = listOf(suBin, "-c", shellCmd),
                 onBeforeRestartCallback = {
-                    RootRouteController.prepareRootEnvironment(ipv6Enabled, tunMtu)
+                    RootRouteController.prepareRootEnvironment(ipv6Enabled, tunMtu, hotspotMode)
                 }
             )
             runOnDefaultDispatcher {

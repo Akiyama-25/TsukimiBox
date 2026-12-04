@@ -292,6 +292,11 @@ fun buildConfig(
                     // sing-tun@v0.7.10 auto_redirect only supports IPv4 iptables REDIRECT on Android
                     auto_redirect = ipv6Mode != IPv6Mode.ONLY
                     strict_route = false
+                    if (DataStore.rootHotspotMode == RootHotspotMode.DIRECT) {
+                        // Exclude hotspot/tethering interfaces so downstream clients skip table 2022
+                        // and route directly through Android's native tethering pipeline.
+                        exclude_interface = io.nekohasekai.sagernet.bg.RootRouteController.HOTSPOT_EXCLUDE_INTERFACES
+                    }
 
                     val selfPkg = SagerNet.application.packageName
                     val myUid = android.os.Process.myUid()
