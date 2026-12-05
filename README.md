@@ -1,3 +1,9 @@
+### 另一维护项目
+
+- 由于精力有限，本项目可能会缺乏维护，基本以解决个人使用中遇到的问题为主，您可以查看下面[基于本仓库的维护项目](https://github.com/plplpl98/TsukimiBox)或其他代理工具
+
+---
+
 # TsukimiBox 
 - 基于[Nekobox 1.4.2](https://github.com/MatsuriDayo/NekoBoxForAndroid)修改
 - 加入了代理流量监控，不必在Web Dashboard查看，且可持续储存。
